@@ -3,6 +3,7 @@ module controller #(
     parameter HEIGHT_SIZE = 853
 )(
     input  logic clk, rst,
+    input  logic pipe_en,
     
     input  logic start,
     output logic ready,
@@ -32,15 +33,15 @@ module controller #(
     assign waddress    = col;
     assign raddress    = col;
 
-    assign linebuffer_wenable = (state == STREAM);
-    assign window_shiften     = (state == STREAM) || (state == FLUSH);
+    assign linebuffer_wenable = ((state == STREAM) || (state == IDLE && start)) && pipe_en;
+    assign window_shiften     = ((state == STREAM) || (state == FLUSH) || (state == IDLE && start)) && pipe_en;
 
     logic pipe_v1, pipe_v2;
     always_ff @(posedge clk or posedge rst) begin
         if (rst) begin
             pipe_v1 <= 1'b0;
             pipe_v2 <= 1'b0;
-        end else begin
+        end else if (pipe_en) begin
             pipe_v1 <= (state == STREAM) && (row >= 10'd2) && (col >= 10'd2) && (col < WIDTH_SIZE);
             pipe_v2 <= pipe_v1;
         end
@@ -50,7 +51,7 @@ module controller #(
     always_ff @(posedge clk or posedge rst) begin
         if (rst) begin
             state <= IDLE;
-        end else begin
+        end else if (pipe_en) begin
             state <= next_state;
         end
     end
@@ -60,17 +61,25 @@ module controller #(
             col         <= 10'd0;
             row         <= 10'd0;
             row_pointer <= 1'b0;
-        end else if (state == IDLE) begin
-            col         <= 10'd0;
-            row         <= 10'd0;
-            row_pointer <= 1'b0;
-        end else if (state == STREAM) begin
-            if (col == (WIDTH_SIZE - 1)) begin
-                col         <= 10'd0;
-                row         <= row + 10'd1;
-                row_pointer <= ~row_pointer;
-            end else begin
-                col <= col + 10'd1;
+        end else if (pipe_en) begin
+            if (state == IDLE) begin
+                if (start) begin
+                    col         <= 10'd1;
+                    row         <= 10'd0;
+                    row_pointer <= 1'b0;
+                end else begin
+                    col         <= 10'd0;
+                    row         <= 10'd0;
+                    row_pointer <= 1'b0;
+                end
+            end else if (state == STREAM) begin
+                if (col == (WIDTH_SIZE - 1)) begin
+                    col         <= 10'd0;
+                    row         <= row + 10'd1;
+                    row_pointer <= ~row_pointer;
+                end else begin
+                    col <= col + 10'd1;
+                end
             end
         end
     end
@@ -79,10 +88,12 @@ module controller #(
     always_ff @(posedge clk or posedge rst) begin
         if (rst) begin
             flush_cnt <= 3'd0;
-        end else if (state == FLUSH) begin
-            flush_cnt <= flush_cnt + 3'd1;
-        end else begin
-            flush_cnt <= 3'd0;
+        end else if (pipe_en) begin
+            if (state == FLUSH) begin
+                flush_cnt <= flush_cnt + 3'd1;
+            end else begin
+                flush_cnt <= 3'd0;
+            end
         end
     end
 

@@ -45,11 +45,14 @@ module SlidingWindowBuffer #(
     logic [WIDTH-1:0] ordered_col [YWIN-1:0];
 
     logic [WIDTH-1:0] live_pixel_reg;
+    logic             rrow_reg;
     always_ff @(posedge clk or posedge rst) begin
         if (rst) begin
             live_pixel_reg <= '0;
+            rrow_reg       <= 1'b0;
         end else if (wenable) begin
             live_pixel_reg <= wdata;
+            rrow_reg       <= rrow;
         end
     end
 
@@ -64,6 +67,7 @@ module SlidingWindowBuffer #(
         .wenable  (wenable),
         .wrow     (wrow),
         .waddress (waddress),
+        .renable  (renable),
         .raddress (raddress),
         .rdata    (raw_col)
     );
@@ -73,7 +77,7 @@ module SlidingWindowBuffer #(
         .ROWS  (ROWS),
         .YWIN  (YWIN)
     ) reorder_buffer (
-        .row_ref     (rrow),
+        .row_ref     (rrow_reg),
         .raw_col     (raw_col),
         .live_pixel  (live_pixel_reg),
         .ordered_col (ordered_col)

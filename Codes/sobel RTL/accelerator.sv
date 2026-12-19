@@ -5,6 +5,7 @@ module accelerator #(
 )(
     input  logic                   clk,
     input  logic                   rst,
+    input  logic                   pipe_en,
     input  logic                   start,
     input  logic [PIXEL_WIDTH-1:0] pixel_in,
 
@@ -32,6 +33,7 @@ module accelerator #(
     ) u_controller (
         .clk                (clk),
         .rst                (rst),
+        .pipe_en            (pipe_en),
         .start              (start),
         .ready              (ready),
         .busy               (busy),

@@ -28,6 +28,7 @@ module LineBuffer #(
     input  logic [$clog2(ROWS)-1:0] wrow,
     input  logic [$clog2(SIZE)-1:0] waddress,
     
+    input  logic                   renable,
     input  logic [$clog2(SIZE)-1:0] raddress,
     output logic [WIDTH-1:0]       rdata [ROWS-1:0]
 );
@@ -44,7 +45,9 @@ module LineBuffer #(
             end
 
             always @(posedge clk) begin
-                rdata[r] <= ram[raddress];
+                if (renable) begin
+                    rdata[r] <= ram[raddress];
+                end
             end
         end
     endgenerate

@@ -25,3 +25,9 @@ with open('image_32bit.coe', 'w') as f:
             f.write(f"{word_32bit:08X},\n")
 
 print("32-bit COE generated successfully!")
+
+with open('sobel RTL/test_image_160x120.hex', 'w') as f:
+    for p in pixels:
+        f.write(f"{p:02X}\n")
+
+print("8-bit HEX for $readmemh generated successfully!")
